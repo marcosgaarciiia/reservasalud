@@ -5,6 +5,122 @@ Las cifras que pide la guía se copian aquí; el anexo de evidencias las referen
 
 ## Sesión 1 (Partes 0 a C)
 
+**Qué hice:** comprobé el equipo, publiqué ReservaSalud con su historial en `marcosgaarciiia/reservasalud`, activé la plantilla de PR y Dependabot (cada uno con su Issue y su PR), invité a mi revisor, protegí `main` con un ruleset y guardé las primeras evidencias. Después arranqué el servicio, reservé una cita, vi el SMS en Mailpit y medí el punto de partida con cuatro instrumentos: SonarQube Cloud, Ruff, el historial de Git y mi propio ataque.
+
+### Parte 0 · Versiones (✎, evidencia E1)
+```
+Python 3.12.16
+git version 2.53.0
+Docker version 29.9.2, build a82e528
+Docker Compose version v5.6.1
+GNU Make 4.4.1
+```
+`docker ps -a --filter name=oralab-26ai`:
+```
+CONTAINER ID   IMAGE                                                COMMAND                  CREATED       STATUS                      PORTS                    NAMES
+2aaaadf41294   container-registry.oracle.com/database/free:latest   "/bin/bash -c $SCRIP…"   5 weeks ago   Exited (255) 26 hours ago   0.0.0.0:1521->1521/tcp   oralab-26ai
+```
+Tengo **Docker Compose v5.6.1**. La guía pide la 2.x o posterior porque desde la v2 Compose es un *plugin* de Docker (`docker compose`, sin guion) y es la que entiende lo que usa `compose.yaml` y el Makefile: `depends_on` con `condition: service_healthy` (la API no arranca hasta que PostgreSQL pasa su *healthcheck*) y `up --wait`. El antiguo `docker-compose` 1.x (Python) dejó de mantenerse en 2023. Uso Python 3.12 en el entorno virtual (creado con `uv`), la misma versión que el runner `ubuntu-24.04` del pipeline, aunque mi Ubuntu traiga otra: así el lockfile se instala igual que en CI.
+
+### Parte A · Repositorio, ruleset y evidencias
+- 15 commits del equipo fundador y la etiqueta `lab2-inicio` subidos con `gh repo create … --push` y `git push origin --tags`.
+- PR de la plantilla y PR de Dependabot, cada uno desde su Issue y fusionados con *Squash and merge*.
+- Ruleset «main protegida» (Active, sin bypass, *Restrict deletions*, *Block force pushes*, *Require a pull request* con 0 aprobaciones). **E2:** el push directo a `main` termina en `GH013: Repository rule violations found` y código de salida 1; **E2b:** `"name": "main protegida"`, `"enforcement": "active"`.
+
+**✎ Elegid un cambio del repositorio. ¿Cómo comprobasteis que era correcto antes de integrarlo?** El PR `ci: configurar Dependabot para pip y github-actions`. Antes de fusionarlo comprobé en la pestaña *Files changed* que el diff era solo un movimiento (`plantillas/dependabot.yml → .github/dependabot.yml`, 0 líneas cambiadas), que es exactamente la configuración del Lab 1 (pip sin PR rutinarios, `open-pull-requests-limit: 0`, con los parches de seguridad agrupados; github-actions semanal) y que Dependabot solo lee el archivo en `.github/`. Después de fusionarlo, *Insights → Dependency graph → Dependabot* lo muestra como configurado. Todavía no había pipeline, así que la comprobación fue la revisión del diff y del resultado en GitHub.
+
+### Parte B · Ponerlo en marcha (E3)
+`make arrancar` (`docker compose up -d --build`) levanta PostgreSQL (healthy), Mailpit y la API en `http://localhost:18000` (los puertos del equipo son los estándar + 10 000). En `compose.yaml`, `depends_on` con `condition: service_healthy` hace que la API espere a que PostgreSQL responda a su *healthcheck* (`pg_isready`).
+
+La primera E3 (19:53) salió vacía porque la imagen de la API todavía se estaba construyendo cuando se lanzaron las peticiones; no la he tocado y la repetí cuando `/salud` respondía (segunda fila de E3, código 0). En la buena:
+- Reserva de cardiología del martes 8/12 a las 11:00 → `{"id":2,"profesional":"Dra. Lucía Ferrer",…,"fin":"2026-12-08T11:45:00"}`: **45 minutos** en cardiología (la de dermatología de las 10:00 terminó a las 10:30, 30 minutos).
+- El historial de `600111444` devuelve esa cita con `"estado":"activa"`.
+- Mailpit tiene un mensaje por reserva, para `600111444@sms.reservasalud.test` y `600111333@sms.reservasalud.test` (el teléfono **sin espacios**), con el texto `ReservaSalud: cita de cardiologia el 08/12/2026 a las 11:00 con Dra. Lucía Ferrer. Ref. 2`.
+
+**✎ Reglas de negocio de `reservar` y `cancelar`** (en el orden en que se comprueban; leídas en `servicio_citas.py` y probadas contra la API):
+
+| Método | Regla | Código | Mensaje (`detail`) |
+|---|---|---|---|
+| reservar | La especialidad tiene que existir (cardiologia, dermatologia, medicina_general) | 422 | Especialidad desconocida |
+| reservar | Paciente y teléfono no vacíos | 422 | Faltan datos del paciente |
+| reservar | Teléfono sin espacios: solo dígitos (con `+` opcional) y al menos 9 | 422 | Teléfono no válido |
+| reservar | Fecha ISO legible | 422 | Fecha no válida |
+| reservar | No en el pasado (`inicio < datetime.now()`) | 422 | No se puede reservar en el pasado |
+| reservar | De lunes a viernes | 422 | La consulta no abre en fin de semana |
+| reservar | Minutos múltiplos de 15 y segundos a 0 | 422 | Las citas empiezan cada 15 minutos |
+| reservar | Inicio entre 08:00 y 19:30, ambos incluidos | 422 | Fuera del horario de consulta |
+| reservar | Duración: cardiología 45 min, el resto 30 | — | (campo `fin`) |
+| reservar | Primer profesional de la especialidad (por id) sin otra cita activa **a la misma hora de inicio** | 409 si no queda ninguno | No hay profesionales libres |
+| reservar | Si se crea: SMS «Cita confirmada» al teléfono normalizado | 201 | — |
+| cancelar | La cita tiene que existir | 404 | La cita no existe |
+| cancelar | Tiene que estar activa | 409 | La cita ya estaba cancelada |
+| cancelar | No puede haber pasado | 409 | La cita ya ha pasado |
+| cancelar | Al menos 24 h de antelación (`inicio - now < 24 h` → rechazo) | 409 | Solo se puede cancelar con 24 horas de antelación |
+| cancelar | Si se cancela: SMS «Cita cancelada» | 204 | — |
+
+Tres solicitudes rechazadas por motivos distintos (salida en `salidas/B3-rechazos.txt`):
+```
+{"detail":"Especialidad desconocida"}  [HTTP 422]
+{"detail":"Fuera del horario de consulta"}  [HTTP 422]
+{"detail":"Teléfono no válido"}  [HTTP 422]
+```
+
+**✎ Mapa de componentes (B.4).** curl/navegador → `main.py` (FastAPI) → `ServicioCitas` → { PostgreSQL · servidor SMTP (Mailpit) · reloj del sistema }. Salen **tres flechas rojas** de `ServicioCitas` hacia algo que no es Python puro: `create_engine` (PostgreSQL), `smtplib.SMTP` (Mailpit) y `datetime.now()` (el reloj). Significa que **no se puede probar `reservar` sin arrancar Docker**: el servicio crea sus dependencias dentro, así que no hay forma de pasarle una base de datos de mentira, un SMS falso ni una hora fija. Cualquier prueba es de integración, lenta, y las reglas que dependen de la hora no son deterministas.
+
+### Parte C · Diagnóstico
+
+**C.1 · SonarQube Cloud (análisis automático de `main`, E4)**
+
+| Medida | Valor | Qué os dice |
+|---|---|---|
+| Lines of Code | 622 | El análisis automático mide todo el repositorio (Python, `scripts/`, `plantillas/`, `compose.yaml`, `Dockerfile`), no solo `src/` |
+| Maintainability rating y número de issues | **A**, 18 code smells (27 issues en total con las 9 vulnerabilidades) | Los 18 code smells son `shell:S7688` en los scripts del profesor (`[` en lugar de `[[`); en el código Python, ninguno. La calificación A no ve los problemas de diseño |
+| Technical Debt | 36 min | Lo que costaría arreglar esos 18 avisos: muy poco |
+| Technical Debt Ratio | 0,2 % | Muy por debajo del 5 % de la A (cálculo en C.4) |
+| Security issues y Security Hotspots | 9 vulnerabilidades (**Security rating E**); 0 hotspots | La peor: `pythonsecurity:S3649` (BLOCKER) «SQL Injection via HTTP request in ServicioCitas.historial()», línea 179. Además, contraseñas de PostgreSQL de desarrollo en `compose.yaml` y en la URL por defecto (`secrets:S6698`), `smtplib` sin STARTTLS (`python:S5332`, líneas 131 y 172), dos avisos del `pip install` del Dockerfile y dos `PASSWORD` en YAML |
+| Duplications | 0,0 % | No hay bloques duplicados de más de 10 líneas; la duplicación de los SMS es de unas pocas líneas y no llega al umbral |
+
+**C.2 · Ruff y la complejidad ciclomática**
+`ruff check src` encuentra **un único problema**: `B904` en la línea 79 (`raise` sin `from` dentro de `except`). Un linter casi limpio en un código que nadie se atreve a tocar.
+
+**✎ Cálculo de V(G) de `cancelar`.**
+1. Pregunta: ¿cuántos caminos independientes tiene `cancelar` y cuántas pruebas necesita como mínimo?
+2. Datos: el código de `cancelar` (líneas 143 a 174). Unidad: predicados.
+3. Fórmula: V(G) = P + 1.
+4. Sustitución: hay cuatro `if` (cita inexistente, ya cancelada, ya pasada, menos de 24 h); el `with` y los `raise` no son decisiones. P = 4 → **V(G) = 4 + 1 = 5**.
+5. Comprobación: coincide con Ruff, `cancelar is too complex (5 > 1)` (E5).
+6. Interpretación: `cancelar` necesita al menos 5 pruebas. **Sin controlar el reloj solo puedo escribir 3 hoy** (inexistente, ya cancelada y la cancelación correcta con antelación); «ya ha pasado» y «menos de 24 h» comparan con `datetime.now()` y dependen de cuándo se ejecute la prueba.
+
+**V(G) de `reservar` según Ruff: 13.** Umbral propuesto para el código nuevo: **V(G) ≤ 10** por función, el umbral clásico de McCabe y el valor por defecto de Ruff (C901). Lo cumplen todas las funciones salvo `reservar`, que es justo la que hay que trocear: un umbral más bajo (5) obligaría a partir funciones de validación lineales que se entienden bien; uno más alto dejaría pasar otra función como `reservar`.
+
+**C.3 · Hotspots y bus factor (E5)**
+
+| Archivo | Cambios (commits) | Suma de V(G) de sus funciones | Cambios × V(G) |
+|---|---|---|---|
+| `src/citas_api/servicio_citas.py` | 10 | 24 (`__init__` 1 + `crear_tablas` 3 + `reservar` 13 + `cancelar` 5 + `historial` 2) | **240** |
+| `src/citas_api/main.py` | 3 | 5 (cinco rutas de V(G) 1) | 15 |
+
+**✎** El hotspot es `servicio_citas.py`, con una puntuación **16 veces** la de `main.py` (240 frente a 15). De sus 10 cambios, **8 son de Marta Ruiz (80 %)** y 2 de Óscar Lema: el conocimiento del archivo más complejo y más cambiado está concentrado en una persona que se va. Es un **bus factor de 1** (Tema 2, §2.2): si se va, nadie sabe por qué las reglas son como son, y eso es lo que hace que nadie se atreva a tocarlo. De los 15 mensajes de commit, **solo 4 siguen Conventional Commits** (`fix: cardiología dura 45 minutos`, `docs: README`, `feat(dominio): módulo agenda…` y `chore: punto de partida del Lab 2`); el resto («hotfix horario hasta 19:30», «wip justificantes», «arreglo cancelar: 24h y SMS»…) no dice el tipo de cambio.
+
+**C.4 · Ratio de deuda técnica (✎)**
+1. **Pregunta.** ¿Qué proporción del coste de escribir citas-api habría que invertir para eliminar su deuda técnica, y qué calificación le corresponde?
+2. **Datos.** L = 622 líneas (Lines of Code, C.1). D = 36 min (Technical Debt, C.1; ya está en minutos, sin días). c = 30 min/línea.
+3. **Fórmula.** Ratio = D / (c × L).
+4. **Sustitución.** Ratio = 36 min / (30 min/línea × 622 líneas) = 36 / 18 660 = 0,00193 = **0,19 %**.
+5. **Comprobación de sentido.** Está entre 0 % y 100 %, y redondeado (0,2 %) coincide con el `sqale_debt_ratio` de la E4.
+6. **Interpretación y decisión.** Calificación de mantenibilidad **A** (≤ 5 %). **No refleja el miedo del equipo a tocar este código.** El modelo SQALE suma minutos de reglas locales (y aquí, casi todos de los scripts de shell), pero no penaliza que una clase hable con tres sistemas externos, que `reservar` tenga V(G) 13, que el archivo sea un hotspot 16 veces mayor que el siguiente ni que el 80 % de sus cambios sea de una persona. Por eso el plan combina métricas (RC-n) en lugar de fiarse de la A.
+
+**C.5 · La inyección SQL**
+`historial` construye la consulta con un f-string: `f" WHERE telefono = '{tel}' ORDER BY inicio"` (línea 182). Contra **mi API local** (`salidas/C5-inyeccion.txt`):
+- `/pacientes/600111333/citas` → solo la cita de dermatología de ese paciente (id 1).
+- `/pacientes/x'%20OR%20'1'='1/citas` → **las dos citas, también la de cardiología de otro paciente (id 2)**. La comilla cierra la cadena del SQL y `OR '1'='1'` hace la condición siempre cierta: cualquiera puede leer el historial médico de todos los pacientes. Es un incidente de protección de datos de categoría especial (RGPD).
+
+Lo documenté en un **aviso de seguridad privado** (no en un Issue público): `GHSA-45hv-8cqg-vwcv`, «Inyección SQL en el historial de pacientes», paquete `citas-api`, versiones afectadas `= 0.9`, CWE-89, sin el ataque detallado.
+
+**✎ Severidad y plazo.** **Alta**, CVSS 3.1 = **7,5** (`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N`): se explota por red, sin autenticación ni interacción, con una sola petición, y expone datos de salud de todos los pacientes (confidencialidad alta), aunque no permite modificar ni borrar (la consulta es un `SELECT`). Según el plan de ReservaSalud (crítica 48 h · alta 7 días) hay **7 días** para corregirla. **¿La detectó SonarQube en C.1?** Sí: `pythonsecurity:S3649`, **BLOCKER**, de tipo vulnerabilidad, «SQL Injection via HTTP request in ServicioCitas.historial()» en la línea 179, y es la que deja la seguridad en **E**. Pero ni el ratio de deuda (0,2 %, A) ni Ruff la señalan, y entre las 9 vulnerabilidades del panel comparte lista con avisos de configuración de desarrollo: hacía falta leerla y reproducirla para saber que es explotable de verdad.
+
+**Qué me bloqueó:** la primera E3 salió vacía porque lancé las peticiones mientras la imagen de la API se construía. Lo resolví esperando a que `GET /salud` respondiera y repitiendo la evidencia sin editar la anterior. Ubuntu trae Python 3.14; creé el entorno virtual con `uv venv -p 3.12` para que coincida con CI.
+
 ## Sesión 2 (Partes D a F)
 
 ## Sesión 3 (Partes G y H)
