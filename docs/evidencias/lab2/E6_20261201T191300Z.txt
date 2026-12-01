@@ -1,0 +1,51 @@
+== EVIDENCIA E6 · alumno=E025 · repo=marcosgaarciiia/reservasalud · rama=fix/inyeccion-historial · commit=fb7bb92 · hora=2026-12-01T19:13:00Z
+== QUÉ DEMUESTRA: Suite de caracterización completa en verde
+== ORDEN: pytest -m caracterizacion -v
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/marcos/reservasalud/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/marcos/reservasalud
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0, platformdirs-4.14.9
+collecting ... collected 34 items
+
+tests/caracterizacion/test_cancelar_historial.py::test_cancelar_con_antelacion_devuelve_204_y_envia_sms PASSED [  2%]
+tests/caracterizacion/test_cancelar_historial.py::test_cancelar_dos_veces_devuelve_409 PASSED [  5%]
+tests/caracterizacion/test_cancelar_historial.py::test_cancelar_cita_inexistente_devuelve_404 PASSED [  8%]
+tests/caracterizacion/test_cancelar_historial.py::test_cita_cancelada_libera_el_hueco PASSED [ 11%]
+tests/caracterizacion/test_cancelar_historial.py::test_historial_ordenado_por_fecha_y_con_estado PASSED [ 14%]
+tests/caracterizacion/test_cancelar_historial.py::test_paciente_sin_citas_recibe_lista_vacia PASSED [ 17%]
+tests/caracterizacion/test_cancelar_historial.py::test_especialidades_con_su_duracion PASSED [ 20%]
+tests/caracterizacion/test_ejemplo_reservar.py::test_reservar_dermatologia_asigna_primer_profesional_y_envia_sms PASSED [ 23%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[EP-07:00-antes] PASSED [ 26%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[EP-12:00-dentro] PASSED [ 29%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[EP-20:00-despues] PASSED [ 32%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[EP-10:10-no-multiplo] PASSED [ 35%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[BVA-07:45] PASSED [ 38%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[BVA-08:00] PASSED [ 41%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[BVA-08:15] PASSED [ 44%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[BVA-19:15] PASSED [ 47%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[BVA-19:30] PASSED [ 50%]
+tests/caracterizacion/test_horario.py::test_horario_de_inicio[BVA-19:45] PASSED [ 52%]
+tests/caracterizacion/test_horario.py::test_sabado_no_se_atiende PASSED  [ 55%]
+tests/caracterizacion/test_horario.py::test_cardiologia_a_las_19_30_termina_a_las_20_15_y_se_acepta PASSED [ 58%]
+tests/caracterizacion/test_reservar.py::test_cardiologia_dura_45_minutos PASSED [ 61%]
+tests/caracterizacion/test_reservar.py::test_otras_especialidades_duran_30_minutos PASSED [ 64%]
+tests/caracterizacion/test_reservar.py::test_hora_ocupada_asigna_el_siguiente_profesional PASSED [ 67%]
+tests/caracterizacion/test_reservar.py::test_todos_ocupados_devuelve_409_sin_sms PASSED [ 70%]
+tests/caracterizacion/test_reservar.py::test_telefono_con_espacios_se_normaliza PASSED [ 73%]
+tests/caracterizacion/test_reservar.py::test_texto_exacto_del_sms_de_confirmacion PASSED [ 76%]
+tests/caracterizacion/test_reservar.py::test_datos_no_validos_devuelven_422_sin_sms[especialidad-desconocida] PASSED [ 79%]
+tests/caracterizacion/test_reservar.py::test_datos_no_validos_devuelven_422_sin_sms[paciente-vacio] PASSED [ 82%]
+tests/caracterizacion/test_reservar.py::test_datos_no_validos_devuelven_422_sin_sms[telefono-corto] PASSED [ 85%]
+tests/caracterizacion/test_reservar.py::test_datos_no_validos_devuelven_422_sin_sms[telefono-con-guiones] PASSED [ 88%]
+tests/caracterizacion/test_reservar.py::test_datos_no_validos_devuelven_422_sin_sms[fecha-ilegible] PASSED [ 91%]
+tests/caracterizacion/test_reservar.py::test_datos_no_validos_devuelven_422_sin_sms[fecha-pasada] PASSED [ 94%]
+tests/caracterizacion/test_reservar.py::test_cardiologia_a_las_10_y_a_las_10_15_van_a_la_misma_profesional PASSED [ 97%]
+tests/caracterizacion/test_seguridad.py::test_historial_no_es_vulnerable_a_inyeccion_sql PASSED [100%]
+
+============================== 34 passed in 4.39s ==============================
+
+== CÓDIGO DE SALIDA: 0
