@@ -1,0 +1,6 @@
+== EVIDENCIA E2b · alumno=E025 · repo=marcosgaarciiia/reservasalud · rama=main · commit=8260048 · hora=2026-12-01T18:52:07Z
+== QUÉ DEMUESTRA: Ruleset activo en el repositorio
+== ORDEN: gh api repos/{owner}/{repo}/rulesets
+
+[{"id":28503913,"name":"main protegida","target":"branch","source_type":"Repository","source":"marcosgaarciiia/reservasalud","enforcement":"active","node_id":"RRS_lACqUmVwb3NpdG9yec5YMxn2zgGy72k","_links":{"self":{"href":"https://api.github.com/repos/marcosgaarciiia/reservasalud/rulesets/28503913"},"html":{"href":"https://github.com/marcosgaarciiia/reservasalud/rules/28503913"}},"created_at":"2026-12-01T19:51:37.320+01:00","updated_at":"2026-12-01T19:51:37.354+01:00"}]
+== CÓDIGO DE SALIDA: 0
