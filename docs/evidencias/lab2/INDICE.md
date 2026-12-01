@@ -16,3 +16,5 @@
 | E9 | Refactorización por pasos y caracterización en verde sin el servicio heredado | [E9_20261201T191410Z.txt](E9_20261201T191410Z.txt) | `4fa9cf7` |  |
 | E10a | Medición: cinco ejecuciones de cada suite | [E10a_20261201T191441Z.txt](E10a_20261201T191441Z.txt) | `809c697` |  |
 | E10b | Pruebas unitarias en verde con Docker parado | [E10b_20261201T191516Z.txt](E10b_20261201T191516Z.txt) | `809c697` |  |
+| E11a | Prueba de fuego: dos contratos rotos | [E11a_20261201T191545Z.txt](E11a_20261201T191545Z.txt) | `645669c` |  |
+| E11b | Tres contratos de arquitectura cumplidos | [E11b_20261201T191546Z.txt](E11b_20261201T191546Z.txt) | `645669c` |  |

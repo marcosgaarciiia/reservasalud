@@ -1,0 +1,63 @@
+== EVIDENCIA E11a · alumno=E025 · repo=marcosgaarciiia/reservasalud · rama=build/import-linter · commit=645669c · hora=2026-12-01T19:15:45Z
+== QUÉ DEMUESTRA: Prueba de fuego: dos contratos rotos
+== ORDEN: lint-imports
+
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 24 files, 34 dependencies.
+-----------------------------------
+
+Capas: api > adaptadores > aplicacion > dominio KEPT
+El dominio no conoce frameworks ni infraestructura BROKEN
+Los casos de uso solo hablan con puertos, no con tecnología BROKEN
+
+Contracts: 1 kept, 2 broken.
+
+
+----------------
+Broken contracts
+----------------
+
+El dominio no conoce frameworks ni infraestructura
+--------------------------------------------------
+
+citas_api.dominio is not allowed to import smtplib:
+
+-   citas_api.dominio.modelos -> smtplib (l.3)
+
+
+citas_api.dominio is not allowed to import sqlalchemy:
+
+-   citas_api.dominio.modelos -> sqlalchemy (l.4)
+
+
+Los casos de uso solo hablan con puertos, no con tecnología
+-----------------------------------------------------------
+
+citas_api.aplicacion is not allowed to import smtplib:
+
+-   citas_api.aplicacion.citas -> citas_api.dominio.modelos (l.5)
+    citas_api.dominio.modelos -> smtplib (l.3)
+
+
+citas_api.aplicacion is not allowed to import sqlalchemy:
+
+-   citas_api.aplicacion.citas -> citas_api.dominio.modelos (l.5)
+    citas_api.dominio.modelos -> sqlalchemy (l.4)
+
+
+
+== CÓDIGO DE SALIDA: 1
