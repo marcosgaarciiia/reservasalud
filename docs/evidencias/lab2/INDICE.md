@@ -12,3 +12,4 @@
 | E7a | Prueba de inyección SQL en rojo antes de corregir | [E7a_20261201T191256Z.txt](E7a_20261201T191256Z.txt) | `fb7bb92` |  |
 | E7b | Prueba de inyección SQL en verde tras la consulta parametrizada | [E7b_20261201T191258Z.txt](E7b_20261201T191258Z.txt) | `fb7bb92` |  |
 | E6 | Suite de caracterización completa en verde | [E6_20261201T191300Z.txt](E6_20261201T191300Z.txt) | `fb7bb92` |  |
+| E8 | Revisión íntegra del asistente de IA (Claude, chat) a la instrucción de F.2 | [E8_revision-ia.md](E8_revision-ia.md) | `6c4331a` | chat (no hay comentario de PR que enlazar) |

@@ -123,6 +123,50 @@ Lo documenté en un **aviso de seguridad privado** (no en un Issue público): `G
 
 ## Sesión 2 (Partes D a F)
 
+**Qué hice:** convertí la línea base en el plan de ACS v0.1 (RC-1 a RC-6, gates G0–G6, riesgos) y en la ADR-0001, y lo subí por PR para que lo revise Tonsete. Escribí la red de seguridad de caracterización (34 casos, contando los parametrizados), cerré la inyección SQL con una prueba que pasó de rojo a verde y revisé el servicio heredado con SOLID antes de auditar la revisión de un asistente de IA.
+
+### D · Plan de ACS v0.1
+- PR `docs(calidad): plan de ACS v0.1 y ADR-0001`, con revisor asignado. Los umbrales salen de la línea base de la sesión 1, no del plan v3.2 de la diapositiva: por ejemplo, el ratio de deuda del **código nuevo** ≤ 5 % (calificación A) porque el actual ya es A y no debe empeorar, y V(G) ≤ 10 por función nueva porque `reservar` tiene 13.
+- Un requisito no se puede medir todavía (RC-6, el SLO de «Reservar cita»): se medirá en el Lab 5.
+
+### E.2 · Caracterización de la reserva
+- 8 funciones de prueba en `test_reservar.py` (13 casos con los parametrizados): duración de cardiología (45 min) y del resto (30), asignación al siguiente profesional, 409 sin SMS, normalización del teléfono, texto exacto del SMS y seis entradas no válidas con `parametrize`.
+- **Comportamiento raro fijado a propósito:** dos citas de cardiología a las 10:00 y a las 10:15 van a la **misma** profesional (Dra. Lucía Ferrer), aunque la primera dura hasta las 10:45. El sistema solo compara la hora de inicio. Lo dejé fijado en `test_cardiologia_a_las_10_y_a_las_10_15_van_a_la_misma_profesional`, con un comentario y su Issue. No se corrige en este laboratorio: mezclar refactorizar y corregir rompería el orden de Feathers.
+
+### E.3 · Horario: partición de equivalencia y valores límite
+La condición del heredado es `inicio.time() < time(8, 0) or inicio.time() > time(19, 30)` → rechazo. Usa `<` y `>` estrictos, así que **08:00 y 19:30 son válidos**.
+
+| Clase de equivalencia de la hora de inicio | ¿Válida o no válida? | Representante elegido |
+|---|---|---|
+| Antes de la apertura | No válida (422 «Fuera del horario de consulta») | 07:00 |
+| Dentro del horario, en múltiplos de 15 minutos | Válida (201) | 12:00 |
+| Después del último inicio permitido | No válida (422 «Fuera del horario de consulta») | 20:00 |
+| Minuto que no es múltiplo de 15 | No válida (422 «Las citas empiezan cada 15 minutos») | 10:10 |
+| Sábado o domingo | No válida (422 «La consulta no abre en fin de semana») | el sábado de dentro de dos semanas |
+
+| Límite | Valor justo debajo | Valor en el límite | Valor justo encima |
+|---|---|---|---|
+| Apertura (08:00), con paso de 15 min | 07:45 → 422 | 08:00 → 201 | 08:15 → 201 |
+| Último inicio (19:30), con paso de 15 min | 19:15 → 201 | 19:30 → 201 | 19:45 → 422 |
+
+Las dos tablas están en `test_horario.py` como una prueba parametrizada con `ids` legibles (`EP-07:00-antes`, `BVA-19:45`…), más la del sábado. **Pregunta incómoda:** una cita de cardiología a las 19:30 termina a las **20:15** y la API **la acepta** (201): la regla limita el inicio, no el fin, así que el último paciente sale 45 minutos después del cierre del horario de inicios. Lo dejo anotado para el plan (§13) y para el Lab 3.
+
+### E.4 · Cancelación e historial
+7 pruebas: cancelar con antelación (204 y SMS «Cita cancelada» con su texto exacto), cancelar dos veces (409), cita inexistente (404), cita cancelada libera el hueco, historial ordenado por fecha y con estado, paciente sin citas (`[]`) y `/especialidades`.
+
+**¿Y la regla de las 24 horas?** No la he podido caracterizar. Para que una cita esté a menos de 24 h tendría que empezar mañana, pero `reservar` rechaza el pasado y los fines de semana y exige horario de consulta: si la prueba se ejecuta un viernes por la tarde, «mañana» es sábado y la reserva falla; si se ejecuta a las 20:00, el hueco de mañana a esa hora está fuera de horario. El resultado dependería del día y la hora de ejecución: sería una **prueba no determinista**. La causa es `datetime.now()` dentro del servicio (líneas 80, 153 y 155). Se resolverá en la Parte G con un reloj inyectable.
+
+### E.5 · La inyección SQL, de rojo a verde
+- `test_historial_no_es_vulnerable_a_inyeccion_sql`: reserva una cita para `+34600111222` y pide `/pacientes/x' OR '1'='1/citas`. **E7a:** falla (la API devuelve la cita de otro paciente) y la evidencia termina con código 1.
+- Corrección: `text("... WHERE telefono = :t ORDER BY inicio")` con `{"t": tel}`, como el resto de consultas del archivo. **E7b:** la prueba pasa. **E6:** la suite completa de caracterización sigue en verde: solo ha cambiado ese comportamiento, a propósito.
+- El borrador del aviso de seguridad privado se ha actualizado con la versión corregida (1.0.0) y se ha cerrado.
+
+### F · Revisión estructural y revisión de IA
+- Mi revisión (8 comentarios con Conventional Comments: SRP, DIP, fuga de HTTP en el dominio, OCP con dos fuentes de verdad para la duración, DRY en el SMS, método largo, la inyección y la regla del solapamiento) y la auditoría de la revisión de Claude (17 comentarios: 12 correctos, 5 discutibles, 0 alucinaciones), con la prueba de cada clasificación, están en [`docs/revision-estructural.md`](revision-estructural.md). La respuesta íntegra está en E8.
+- Lo más valioso de la IA: un defecto que yo no vi y que comprobé ejecutándolo, una fecha con zona horaria (`+01:00`) provoca un 500 en `reservar`.
+
+**Qué me bloqueó:** nada técnico. La regla de las 24 h quedó sin prueba a propósito (E.4) hasta la Parte G.
+
 ## Sesión 3 (Partes G y H)
 
 ## Sesión 4 (Partes I y J)
