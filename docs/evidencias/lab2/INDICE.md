@@ -13,3 +13,4 @@
 | E7b | Prueba de inyección SQL en verde tras la consulta parametrizada | [E7b_20261201T191258Z.txt](E7b_20261201T191258Z.txt) | `fb7bb92` |  |
 | E6 | Suite de caracterización completa en verde | [E6_20261201T191300Z.txt](E6_20261201T191300Z.txt) | `fb7bb92` |  |
 | E8 | Revisión íntegra del asistente de IA (Claude, chat) a la instrucción de F.2 | [E8_revision-ia.md](E8_revision-ia.md) | `6c4331a` | chat (no hay comentario de PR que enlazar) |
+| E9 | Refactorización por pasos y caracterización en verde sin el servicio heredado | [E9_20261201T191410Z.txt](E9_20261201T191410Z.txt) | `4fa9cf7` |  |
