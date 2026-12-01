@@ -1,0 +1,33 @@
+== EVIDENCIA E10b · alumno=E025 · repo=marcosgaarciiia/reservasalud · rama=test/unitarias · commit=809c697 · hora=2026-12-01T19:15:16Z
+== QUÉ DEMUESTRA: Pruebas unitarias en verde con Docker parado
+== ORDEN: bash -c docker ps --format "{{.Names}}"; pytest -m "not caracterizacion" -v
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/marcos/reservasalud/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/marcos/reservasalud
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0, platformdirs-4.14.9
+collecting ... collected 50 items / 34 deselected / 16 selected
+
+tests/unit/test_api.py::test_reserva_valida_devuelve_201 PASSED          [  6%]
+tests/unit/test_api.py::test_cita_inexistente_se_traduce_a_404 PASSED    [ 12%]
+tests/unit/test_api.py::test_datos_no_validos_se_traducen_a_422 PASSED   [ 18%]
+tests/unit/test_api.py::test_sin_disponibilidad_se_traduce_a_409 PASSED  [ 25%]
+tests/unit/test_casos_de_uso.py::test_reserva_asigna_primer_profesional_libre_y_notifica PASSED [ 31%]
+tests/unit/test_casos_de_uso.py::test_segunda_reserva_a_la_misma_hora_va_al_siguiente PASSED [ 37%]
+tests/unit/test_casos_de_uso.py::test_sin_profesionales_libres_lanza_sin_disponibilidad_y_no_envia_sms PASSED [ 43%]
+tests/unit/test_casos_de_uso.py::test_reservar_en_el_pasado_respecto_al_reloj_se_rechaza PASSED [ 50%]
+tests/unit/test_casos_de_uso.py::test_cancelar_una_cita_inexistente_lanza_cita_no_encontrada PASSED [ 56%]
+tests/unit/test_casos_de_uso.py::test_cancelar_una_cita_pasada_se_rechaza PASSED [ 62%]
+tests/unit/test_casos_de_uso.py::test_cancelar_dos_veces_se_rechaza PASSED [ 68%]
+tests/unit/test_casos_de_uso.py::test_regla_de_las_24_horas_valores_limite[24h01m-se-permite] PASSED [ 75%]
+tests/unit/test_casos_de_uso.py::test_regla_de_las_24_horas_valores_limite[24h00m-se-permite] PASSED [ 81%]
+tests/unit/test_casos_de_uso.py::test_regla_de_las_24_horas_valores_limite[23h59m-se-rechaza] PASSED [ 87%]
+tests/unit/test_casos_de_uso.py::test_cancelar_envia_el_mismo_sms_que_el_heredado PASSED [ 93%]
+tests/unit/test_casos_de_uso.py::test_historial_normaliza_los_espacios_del_telefono PASSED [100%]
+
+====================== 16 passed, 34 deselected in 0.72s =======================
+
+== CÓDIGO DE SALIDA: 0
