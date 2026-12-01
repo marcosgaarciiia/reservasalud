@@ -169,4 +169,44 @@ Las dos tablas están en `test_horario.py` como una prueba parametrizada con `id
 
 ## Sesión 3 (Partes G y H)
 
+**Qué hice:** sustituí `ServicioCitas` por puertos y adaptadores en cinco commits (G.2 a G.6), con la caracterización en verde después de cada uno, borré el heredado (E9), escribí pruebas unitarias con dobles que se ejecutan con Docker parado (E10b), medí las dos suites (E10a) y convertí la arquitectura en tres contratos de import-linter que vi romperse a propósito (E11a) y cumplirse (E11b).
+
+### G.2 · Las flechas rojas convertidas en puertos (✎)
+Las tres flechas rojas del mapa de la Parte B (de `ServicioCitas` a algo que no es Python puro) son ahora tres puertos de `dominio/puertos.py`:
+1. **PostgreSQL** → `RepositorioCitas` (adaptador `RepositorioCitasSQL`).
+2. **Servidor SMTP / pasarela de SMS** → `Notificador` (adaptador `NotificadorSMTP`).
+3. **Reloj del sistema** → `Reloj` (adaptador `RelojSistema`).
+
+**¿Por qué el reloj es un puerto y no una llamada a `datetime.now()`?** Porque la hora es una entrada del sistema que no controlamos, igual que la base de datos: reglas como «no reservar en el pasado» o «cancelar con 24 h de antelación» dependen de ella. Si el dominio la lee directamente, el resultado de la prueba depende del momento en que se ejecuta (lo que me impidió probar la regla de las 24 h en la Parte E). Como puerto, en producción se inyecta `RelojSistema` y en las pruebas un `RelojFijo` (stub) que dice siempre «lunes 23/11/2026, 09:00», y la regla se prueba con valores límite exactos.
+
+### G.5–G.6 · La red de seguridad decide
+La caracterización pasó entera con la aplicación nueva y el heredado todavía en el repositorio, y otra vez después de `git rm src/citas_api/servicio_citas.py` (E9: `No such file or directory` y todos los casos en `passed`). Ruff y `ruff format --check` limpios. La V(G) máxima baja de 13 (`reservar`) a 8 (`validar_solicitud`, una función pura).
+
+### G.7 · Pruebas unitarias con dobles
+Fake (`RepositorioEnMemoria`), spy (`NotificadorEspia`) y stub (`RelojFijo`). Además de las dos de ejemplo: sin profesionales libres → `SinDisponibilidad` sin SMS; cancelar inexistente → `CitaNoEncontrada`; cancelar pasada; cancelar dos veces; el texto del SMS de cancelación; el historial normaliza espacios; y la **regla de las 24 h con valores límite**: 24 h 1 min (se permite), **exactamente 24 h (se permite, porque la regla es `inicio - ahora < 24 h` → rechazo, con `<` estricto)** y 23 h 59 min (se rechaza). `test_api.py` monta la app con `crear_app(Dependencias(...dobles...))` y comprueba la traducción a 404, 409 y 422. Todas pasan con Docker parado (E10b).
+
+### G.8 · Tiempo de las suites (✎)
+Medido con `scripts/medir_suites.sh` (cinco ejecuciones de cada suite, E10a):
+
+| Suite | Pruebas | Media de las 5 ejecuciones | Tiempo por prueba |
+|---|---|---|---|
+| Caracterización (PostgreSQL + Mailpit) | 34 | 3.847 s | t_c = 113.2 ms |
+| Unitarias (dobles, sin Docker) | 16 | 0.079 s | t_u = 4.9 ms |
+
+**Cálculo paso a paso**
+1. **Pregunta.** Con 400 pruebas, ¿cuánto tardaría la suite si todas fueran de caracterización y cuánto con una pirámide del 90 % de unitarias?
+2. **Datos.** t_c = 113.2 ms/prueba; t_u = 4.9 ms/prueba; N = 400; f = 0,9.
+3. **Fórmula.** T_todas = N × t_c. T_pirámide = f × N × t_u + (1 − f) × N × t_c.
+4. **Sustitución.** T_todas = 400 × 113.2 ms = **45.28 s**. T_pirámide = 0,9 × 400 × 4.9 ms + 0,1 × 400 × 113.2 ms = 1.76 s + 4.53 s = **6.29 s**. Cociente = 45.28 / 6.29 = **7.2**.
+5. **Comprobación de sentido.** El cociente está entre 1 (f = 0) y t_c / t_u ≈ 23 (f = 1), como debe.
+6. **Interpretación y decisión.** Por tanto, una suite en pirámide es unas 7.2 veces más rápida, y el coste lo marcan las pocas pruebas de integración que quedan. La suite unitaria cumple el requisito de capacidad para ser probado del plan (RC-4: la suite unitaria se ejecuta sin servicios externos y en menos de 5 s): 16 pruebas en 0.079 s. Y la prueba de las 24 horas **ahora es determinista**: usa `RelojFijo`, no la hora real.
+
+### H · Arquitectura como prueba (✎)
+- `lint-imports` → `Contracts: 3 kept, 0 broken` (E11b).
+- Prueba de fuego (E11a): añadí `import smtplib` y `from sqlalchemy import text` al principio de `dominio/modelos.py` y se rompieron **dos** contratos, código de salida 1.
+- **¿Por qué se rompe también el de los casos de uso si no toqué `aplicacion/`?** Porque el contrato `forbidden` prohíbe los imports **directos e indirectos**: `citas_api.aplicacion.citas` importa `citas_api.dominio.modelos`, y `modelos` ahora importa `smtplib` y `sqlalchemy`; import-linter enseña la cadena completa `aplicacion.citas → dominio.modelos → smtplib`. Las dependencias transitivas son tan reales como las directas: un import en una capa interior contamina a todas las que dependen de ella, aunque nadie las haya tocado. Por eso la regla se comprueba sobre el grafo, no archivo por archivo.
+- La decisión, sus alternativas (revisión manual, prueba propia con `ast`) y el riesgo de las excepciones con `ignore_imports` están en la ADR-0002.
+
+**Qué me bloqueó:** nada. El punto delicado era conservar exactamente el orden de las validaciones y los textos de los SMS del heredado: las pruebas de caracterización comparan los mensajes literales, así que cualquier diferencia habría salido en rojo.
+
 ## Sesión 4 (Partes I y J)
