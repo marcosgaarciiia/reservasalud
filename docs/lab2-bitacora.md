@@ -210,3 +210,5 @@ Medido con `scripts/medir_suites.sh` (cinco ejecuciones de cada suite, E10a):
 **Qué me bloqueó:** nada. El punto delicado era conservar exactamente el orden de las validaciones y los textos de los SMS del heredado: las pruebas de caracterización comparan los mensajes literales, así que cualquier diferencia habría salido en rojo.
 
 ## Sesión 4 (Partes I y J)
+
+<!-- prueba de fuego de G3: este PR no se fusiona -->
