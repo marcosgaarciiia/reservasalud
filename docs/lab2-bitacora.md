@@ -210,3 +210,38 @@ Medido con `scripts/medir_suites.sh` (cinco ejecuciones de cada suite, E10a):
 **Qué me bloqueó:** nada. El punto delicado era conservar exactamente el orden de las validaciones y los textos de los SMS del heredado: las pruebas de caracterización comparan los mensajes literales, así que cualquier diferencia habría salido en rojo.
 
 ## Sesión 4 (Partes I y J)
+
+**Qué hice:** puse en marcha G0 (pre-commit), G1 (pipeline con pytest, Semgrep y Trivy, acciones fijadas por SHA), G2 (SonarQube Cloud desde CI, con cobertura) y G3 (CODEOWNERS y el ruleset endurecido), demostré que cada uno bloquea lo que debe y cerré el plan v0.1 con la versión 1.0.0.
+
+### I.1 · G0
+`pre-commit install` y `pre-commit run --all-files` hasta dejar todos los hooks en «Passed». Cada `rev` está fijado por el SHA de 40 caracteres, con la versión en `# frozen:`: una etiqueta se puede mover, un SHA no.
+
+### I.2–I.3 · G2 y G1
+- Automatic Analysis desactivado; token `reservasalud-ci` (uno por proyecto, revocable por separado) guardado solo como secreto `SONAR_TOKEN`.
+- Regla propia `.semgrep/reservasalud.yml`: `sqlalchemy.text($CONSULTA, ...)` salvo `sqlalchemy.text("...", ...)`. Convierte la inyección de la Parte E.5 en algo que no puede volver.
+- **E13a:** el primer PR con el pipeline salió con tres jobs en verde y «G1 · SCA (Trivy)» en rojo por python-multipart 0.0.17: CVE-2024-53981, CVE-2026-24486, CVE-2026-42561, CVE-2026-53539.
+
+### I.4 · La CVE que bloquea G1
+`grep` no encontró ningún uso (`Form(`, `UploadFile`, `multipart`) en `src/`; entró en el commit `af6ec61` «wip justificantes» para una funcionalidad aplazada, y ningún paquete la requiere. La eliminé de `requirements.in`, regeneré el lockfile con `pip-compile --strip-extras`, la desinstalé y `pytest -q` siguió en verde. ADR-0003. Los cuatro checks pasaron a verde (E13b). El PR de Dependabot que la actualizaba, si estaba abierto, se cerró con un comentario que enlaza la ADR-0003.
+
+**✎ Trivy frente a Dependabot.** Trivy en el pipeline avisa **en el momento del cambio** y **bloquea**: ningún PR con una CVE alta conocida entra en `main`, y el autor lo ve antes de pedir revisión. Pero solo mira cuando hay un PR o un push. Dependabot vigila **continuamente**: si mañana se publica una CVE de una dependencia que hoy está limpia, Trivy no dirá nada hasta el siguiente PR (que de repente fallará por algo que no ha tocado), mientras que Dependabot abre la alerta ese mismo día y propone el PR de actualización. Uno es una puerta; el otro, una guardia. Hacen falta los dos, y la decisión (actualizar, eliminar o aceptar) la toma el ingeniero.
+
+### I.5 · G3 y la regla definitiva de main
+CODEOWNERS con los dos propietarios y el ruleset «main protegida» endurecido: 1 aprobación, descartar aprobaciones obsoletas, revisión de code owner, aprobación del último push, conversaciones resueltas y los cuatro checks obligatorios con la rama al día.
+
+### I.6 · Cada gate visto en rojo
+| Gate | Prueba de fuego | Resultado | Evidencia |
+|---|---|---|---|
+| G0 | Token falso `ghp_…` generado al momento y añadido con `git add` | Gitleaks bloquea el commit (código ≠ 0) | E12a |
+| G0 | `from sqlalchemy import text` en `dominio/modelos.py` | import-linter bloquea el commit (código ≠ 0) | E12b |
+| G1 | `historial` con un f-string que mete el teléfono en el SQL, en un PR | «G1 · SAST (Semgrep)» falla con `sql-construida-con-cadenas` | E14a |
+| G3 | PR inocuo sin aprobación | `gh pr merge` rechazado; `"reviewDecision": "REVIEW_REQUIRED"` | E14b, E14c |
+
+Detalle de la prueba de G0 con el import: el import lleva `# noqa: F401` para que el hook de Ruff (`--fix`) no lo borre por estar sin usar; sin esa marca, Ruff lo habría eliminado antes de que import-linter lo viera y la prueba no demostraría el contrato. Los PR de prueba se cerraron sin fusionar y sus ramas se borraron.
+
+### J · Cierre del plan y Release
+- §7 del plan: G0 a G3 «Implantado» con su evidencia; §12 con la columna v1.0.0 medida: ratio de deuda 0.0 % (A), cobertura 99.3 %, V(G) máxima 8, 50 pruebas, contratos 3 kept, 0 broken y 0 CVE altas.
+- `pyproject.toml` en 1.0.0; `bash scripts/verificar_lab2.sh` sin líneas FALTA salvo la E15, que por diseño se guarda después de publicar la Release.
+- Release `v1.0.0` con notas generadas y el paquete `evidencias-lab2-E025.tar.gz` con su `.sha256` (E15).
+
+**Qué me bloqueó:** nada que no estuviera previsto: el rojo de Trivy era el objetivo del Paso I.3.

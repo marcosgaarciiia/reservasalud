@@ -1,0 +1,37 @@
+== EVIDENCIA E12a · alumno=E025 · repo=marcosgaarciiia/reservasalud · rama=docs/plan-acs-cierre-lab2 · commit=210c2f6 · hora=2026-12-03T17:30:28Z
+== QUÉ DEMUESTRA: G0: Gitleaks bloquea un secreto
+== ORDEN: git commit -m test: prueba de fuego de G0
+
+trim trailing whitespace.................................................Passed
+fix end of files.........................................................Passed
+check yaml...........................................(no files to check)Skipped
+check toml...........................................(no files to check)Skipped
+check for merge conflicts................................................Passed
+check for added large files..............................................Passed
+ruff check...............................................................Passed
+ruff format..............................................................Passed
+Detect hardcoded secrets.................................................Failed
+- hook id: gitleaks
+- exit code: 1
+
+○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+Finding:     SMS_API_TOKEN = "[1;3;mREDACTED[0m
+Secret:      [1;3;mREDACTED[0m
+RuleID:      github-pat
+Entropy:     4.903056
+File:        src/citas_api/token_prueba.py
+Line:        1
+Fingerprint: src/citas_api/token_prueba.py:github-pat:1
+
+[90m6:30PM[0m [32mINF[0m [1m0 commits scanned.[0m
+[90m6:30PM[0m [32mINF[0m [1mscanned ~59 bytes (59 bytes) in 49.1ms[0m
+[90m6:30PM[0m [33mWRN[0m [1mleaks found: 1[0m
+
+Contratos de arquitectura (import-linter)................................Passed
+
+== CÓDIGO DE SALIDA: 1

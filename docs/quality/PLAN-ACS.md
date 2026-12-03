@@ -12,6 +12,7 @@ Cada cambio de este plan se hace por Pull Request, como el código.
 |---|---|---|---|
 | 0.0 | — | — | Plantilla vacía |
 | 0.1 | 2026-12-01 | Autor (E025) | Primera versión para citas-api: alcance con la línea base de la Parte C, requisitos RC-1 a RC-6, normativa, roles, DoD, inicio de la estrategia de pruebas, gates G0–G6, seguridad, métricas, riesgos y revisión |
+| 0.1.1 | 2026-12-03 | Autor (E025) | Cierre del Lab 2: G0–G3 implantados con evidencias (§7) y columna v1.0.0 medida (§12) |
 
 ## 1. Propósito, alcance y contexto  ·  Lab 2
 
@@ -91,17 +92,19 @@ Objetivo: una **pirámide** (Tema 4, §4.2.5 y §4.2.6). La mayoría de las prue
 
 ## 7. Quality Gates  ·  Lab 2 (G0–G3), Lab 3 (G5), Lab 4 (G4), Lab 5 (G6)
 
+Cada gate con sus cinco elementos (Tema 3, §3.4.2). Estado al cierre del Lab 2 (v1.0.0).
+
 | Gate | Criterio | Umbral | Acción | Responsable | Evidencia | Estado |
 |---|---|---|---|---|---|---|
-| G0 · pre-commit | Estilo, secretos y arquitectura antes de cada commit | Ruff limpio; 0 secretos (Gitleaks); 3/3 contratos de import-linter | Hard: el commit no se crea | Autor | `.pre-commit-config.yaml`; E12a, E12b | En implantación (Lab 2) |
-| G1 · pipeline en cada PR | Build, pruebas, Ruff, import-linter, SAST y SCA | Pruebas en verde; 0 hallazgos de Semgrep; 0 CVE altas/críticas con corrección (Trivy) | Hard: check obligatorio | Autor; el revisor comprueba | `.github/workflows/calidad.yml`; E13a, E13b, E14a | En implantación (Lab 2) |
-| G2 · SonarQube Cloud | Código nuevo («Clean as You Code») | «Sonar way»: 0 issues nuevos, hotspots revisados, cobertura nueva ≥ 80 %, duplicación ≤ 3 % | Hard: check obligatorio | Autor | `sonar-project.properties`; E13b | En implantación (Lab 2) |
-| G3 · revisión | Aprobación de un code owner distinto del autor | ≥ 1 aprobación sobre el último push; conversaciones resueltas | Hard: ruleset de `main` | Revisor asignado | `.github/CODEOWNERS`; ruleset; E2, E14b, E14c | En implantación (Lab 2) |
-| G4 · imagen y despliegue | Imagen firmada, SBOM y escaneo | 0 CVE críticas en la imagen | Hard en el despliegue | Plataforma | — | Planificado (Lab 4) |
-| G5 · pruebas avanzadas | Mutación y extremo a extremo | A definir con la línea base del Lab 3 | Soft → hard | Calidad | — | Planificado (Lab 3) |
-| G6 · producción | SLO y presupuesto de error | RC-6 | Congelación de cambios | Servicio | — | Planificado (Lab 5) |
+| **G0** · pre-commit | Estilo y errores comunes, secretos y arquitectura antes de cada commit | Ruff sin errores y formato aplicado; 0 secretos (Gitleaks 8.30.1); 3/3 contratos de import-linter | Hard: el commit no se crea (`--no-verify` solo por break-glass) | Autor del cambio | `.pre-commit-config.yaml` (revs por SHA); E12a (Gitleaks bloquea un token), E12b (import-linter bloquea un import prohibido) | **Implantado** |
+| **G1** · pipeline en cada PR | Build, Ruff, import-linter, pruebas con cobertura, SAST y SCA | Todas las pruebas en verde; 0 hallazgos de Semgrep (`p/python` + regla propia `sql-construida-con-cadenas`); 0 CVE altas o críticas con corrección en `requirements.txt` (Trivy 0.76.2) | Hard: check obligatorio del ruleset | Autor; el revisor comprueba | `.github/workflows/calidad.yml` (acciones por SHA); checks «G1 · Build, estilo, arquitectura y pruebas», «G1 · SAST (Semgrep)», «G1 · SCA (Trivy)»; E13a (Trivy en rojo), E13b (verde), E14a (Semgrep bloquea SQL con f-string) | **Implantado** |
+| **G2** · SonarQube Cloud | Calidad del código nuevo («Clean as You Code») | Quality gate «Sonar way»: 0 issues nuevos, 100 % de hotspots nuevos revisados, cobertura del código nuevo ≥ 80 %, duplicación ≤ 3 % | Hard: `sonar.qualitygate.wait=true` hace fallar el check obligatorio | Autor; Tech Lead si se pide excepción | `sonar-project.properties`; check «G2 · SonarQube Cloud (Sonar way)»; E13b | **Implantado** |
+| **G3** · revisión | Aprobación de un propietario del código distinto del autor | ≥ 1 aprobación de CODEOWNERS sobre el último push; conversaciones resueltas; rama al día; 4 checks en verde | Hard: ruleset «main protegida» sin bypass | Revisor asignado (code owner) | `.github/CODEOWNERS`; ruleset (E2b); E14b (fusión rechazada sin aprobación), E14c (`REVIEW_REQUIRED`) | **Implantado** |
+| G4 · imagen y despliegue | Imagen firmada, SBOM y escaneo de la imagen | 0 CVE críticas en la imagen; firma verificada | Hard en el despliegue | Responsable de plataforma | — (Lab 4) | Planificado |
+| G5 · pruebas avanzadas | Mutación y pruebas de extremo a extremo | Mutation score a definir con la línea base del Lab 3 | Soft al principio, hard después | Responsable de calidad | — (Lab 3) | Planificado |
+| G6 · producción | SLO y presupuesto de error de «Reservar cita» | Disponibilidad y latencia del borrador de SLO (RC-6) | Congelación de cambios si se agota el presupuesto | Responsable de servicio | — (Lab 5) | Planificado |
 
-Los gates entran como el Tema 3 recomienda (§3.8.5): primero una regla blanda en `main` (PR obligatorio, 0 aprobaciones, sin force push ni borrado), se miden y después se endurecen (Parte I).
+**Procedimiento de excepción (break-glass):** solo el Tech Lead puede autorizar saltarse un gate, con un Issue que diga qué gate, por qué y hasta cuándo; el ruleset no tiene bypass, así que la excepción exige cambiar el ruleset y queda registrada en su historial.
 
 ## 8. Seguridad y cadena de suministro  ·  Lab 2 y Lab 4
 
@@ -124,20 +127,25 @@ Los gates entran como el Tema 3 recomienda (§3.8.5): primero una regla blanda e
 
 ## 12. Métricas e informes  ·  Lab 2 (línea base) y Lab 5
 
+Línea base de la Parte C (versión 0.9, código heredado) y valores medidos en el repositorio al cierre del Lab 2 (v1.0.0). Fuentes: SonarQube Cloud (API pública del proyecto `marcosgaarciiia/reservasalud`), Ruff, pytest, import-linter y Trivy.
+
 | Métrica | Herramienta | Línea base 0.9 (E4, E5) | v1.0.0 (cierre del Lab 2) |
 |---|---|---|---|
-| Líneas de código | SonarQube Cloud | 622 | — (Parte J) |
-| Deuda técnica (min) | SonarQube Cloud | 36 | — (Parte J) |
-| Ratio de deuda técnica | SonarQube Cloud | 0,2 % (A) | — (Parte J) |
-| Vulnerabilidades | SonarQube Cloud | 9 | — (Parte J) |
-| Security hotspots | SonarQube Cloud | 0 | — (Parte J) |
-| Duplicación | SonarQube Cloud | 0,0 % | — (Parte J) |
-| Cobertura | SonarQube Cloud | sin pruebas (0 %) | — (Parte J) |
-| V(G) máxima de una función | Ruff C901 | 13 (`reservar`) | — (Parte J) |
-| Pruebas automáticas | pytest | 1 (ejemplo) | — (Parte J) |
-| Contratos de arquitectura | import-linter | no existen | — (Parte J) |
-| CVE altas o críticas en dependencias | Trivy | por medir en la Parte I | — (Parte J) |
-| Hotspot del historial | Git × Ruff (E5) | `servicio_citas.py`: 10 × 24 = 240 | — (Parte J) |
+| Líneas de código | SonarQube Cloud | 622 | 388 |
+| Deuda técnica (min) | SonarQube Cloud | 36 | 0 |
+| Ratio de deuda técnica | SonarQube Cloud | 0.2 % (A) | 0.0 % (A) |
+| Vulnerabilidades | SonarQube Cloud | 9 | 1 |
+| Security hotspots | SonarQube Cloud | 0 | 0 |
+| Duplicación | SonarQube Cloud | 0.0 % | 0.0 % |
+| Cobertura | SonarQube Cloud (pytest-cov desde G1) | sin pruebas (0 %) | 99.3 % |
+| V(G) máxima de una función | Ruff C901 | 13 (`reservar`) | 8 |
+| Pruebas automáticas | pytest | 1 (ejemplo) | 50 (34 de caracterización, 16 unitarias) |
+| Tiempo por prueba unitaria | `scripts/medir_suites.sh` (E10a) | — | 4.9 ms (113.2 ms las de caracterización) |
+| Contratos de arquitectura | import-linter | no existían | 3 kept, 0 broken |
+| CVE altas o críticas en dependencias | Trivy (G1) | 4 (CVE-2024-53981, CVE-2026-24486, CVE-2026-42561, CVE-2026-53539) en python-multipart 0.0.17 | 0 (E13b) |
+| Hotspot del historial | Git × Ruff (E5) | `servicio_citas.py`: 10 × 24 = 240 | archivo eliminado; la lógica está repartida en dominio, aplicación y adaptadores |
+
+Informe: los valores se actualizan en cada laboratorio en esta tabla, por PR, con la evidencia que los respalda.
 
 ## 13. Riesgos  ·  Lab 2
 
