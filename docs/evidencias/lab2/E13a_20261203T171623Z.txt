@@ -1,0 +1,15 @@
+== EVIDENCIA E13a · alumno=E025 · repo=marcosgaarciiia/reservasalud · rama=ci/gates-g0-g2 · commit=0f82295 · hora=2026-12-03T17:16:23Z
+== QUÉ DEMUESTRA: G1 en rojo: Trivy bloquea la CVE de python-multipart
+== ORDEN: bash -c gh run view 47159962649 --log-failed | grep -E 'CVE-|Total:'; gh pr checks
+
+G1 · SCA (Trivy)	Buscar vulnerabilidades altas y críticas en las dependencias	2026-12-03T17:14:07.7362124Z Total: 4 (HIGH: 4, CRITICAL: 0)
+G1 · SCA (Trivy)	Buscar vulnerabilidades altas y críticas en las dependencias	2026-12-03T17:14:07.7367023Z │ python-multipart │ CVE-2024-53981 │ HIGH     │ fixed  │ 0.0.17            │ 0.0.18        │ python-multipart: python-multipart has a DoS via deformation │
+G1 · SCA (Trivy)	Buscar vulnerabilidades altas y críticas en las dependencias	2026-12-03T17:14:07.7384125Z │                  │ CVE-2026-24486 │          │        │                   │ 0.0.22        │ python-multipart: Python-Multipart: Arbitrary file write via │
+G1 · SCA (Trivy)	Buscar vulnerabilidades altas y críticas en las dependencias	2026-12-03T17:14:07.7389270Z │                  │ CVE-2026-42561 │          │        │                   │ 0.0.27        │ python-multipart: python-multipart: Denial of Service via    │
+G1 · SCA (Trivy)	Buscar vulnerabilidades altas y críticas en las dependencias	2026-12-03T17:14:07.7393065Z │                  │ CVE-2026-53539 │          │        │                   │ 0.0.30        │ python-multipart: Python-Multipart: Denial of Service via    │
+G1 · SCA (Trivy)	fail	20s	https://github.com/marcosgaarciiia/reservasalud/actions/runs/47159962649/job/144444386359	
+G1 · Build, estilo, arquitectura y pruebas	pass	55s	https://github.com/marcosgaarciiia/reservasalud/actions/runs/47159962649/job/144444385951	
+G1 · SAST (Semgrep)	pass	28s	https://github.com/marcosgaarciiia/reservasalud/actions/runs/47159962649/job/144444386442	
+G2 · SonarQube Cloud (Sonar way)	pass	1m3s	https://github.com/marcosgaarciiia/reservasalud/actions/runs/47159962649/job/144445059337	
+
+== CÓDIGO DE SALIDA: 1
