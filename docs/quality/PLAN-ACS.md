@@ -133,14 +133,14 @@ Línea base de la Parte C (versión 0.9, código heredado) y valores medidos en 
 |---|---|---|---|
 | Líneas de código | SonarQube Cloud | 622 | 388 |
 | Deuda técnica (min) | SonarQube Cloud | 36 | 0 |
-| Ratio de deuda técnica | SonarQube Cloud | 0.2 % (A) | 0.0 % (A) |
+| Ratio de deuda técnica | SonarQube Cloud | 0,2 % (A) | 0,0 % (A) |
 | Vulnerabilidades | SonarQube Cloud | 9 | 1 |
 | Security hotspots | SonarQube Cloud | 0 | 0 |
-| Duplicación | SonarQube Cloud | 0.0 % | 0.0 % |
-| Cobertura | SonarQube Cloud (pytest-cov desde G1) | sin pruebas (0 %) | 99.3 % |
+| Duplicación | SonarQube Cloud | 0,0 % | 0,0 % |
+| Cobertura | SonarQube Cloud (pytest-cov desde G1) | sin pruebas (0 %) | 99,3 % |
 | V(G) máxima de una función | Ruff C901 | 13 (`reservar`) | 8 |
 | Pruebas automáticas | pytest | 1 (ejemplo) | 50 (34 de caracterización, 16 unitarias) |
-| Tiempo por prueba unitaria | `scripts/medir_suites.sh` (E10a) | — | 4.9 ms (113.2 ms las de caracterización) |
+| Tiempo por prueba unitaria | `scripts/medir_suites.sh` (E10a) | — | 4,9 ms (113,2 ms las de caracterización) |
 | Contratos de arquitectura | import-linter | no existían | 3 kept, 0 broken |
 | CVE altas o críticas en dependencias | Trivy (G1) | 4 (CVE-2024-53981, CVE-2026-24486, CVE-2026-42561, CVE-2026-53539) en python-multipart 0.0.17 | 0 (E13b) |
 | Hotspot del historial | Git × Ruff (E5) | `servicio_citas.py`: 10 × 24 = 240 | archivo eliminado; la lógica está repartida en dominio, aplicación y adaptadores |
