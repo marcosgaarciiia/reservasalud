@@ -18,7 +18,7 @@ Antes de decidir comprobamos si el código la usa (Paso I.4):
 3. **Aceptar el riesgo** documentándolo (VEX `not_affected`, «vulnerable_code_not_in_execute_path»), porque ningún endpoint procesa multipart.
 
 ## Decisión
-Elegimos la opción 2. Una dependencia que no se usa solo aporta superficie de ataque y trabajo de mantenimiento; eliminarla corrige la causa y no el síntoma. Cerramos el PR de Dependabot con un comentario que enlaza esta ADR: la herramienta propone y el ingeniero decide.
+Elegimos la opción 2. Una dependencia que no se usa solo aporta superficie de ataque y trabajo de mantenimiento; eliminarla corrige la causa y no el síntoma. No había ningún PR de Dependabot abierto para esta dependencia, así que no hubo que cerrar nada: la herramienta propone y el ingeniero decide.
 
 ## Consecuencias
 - **Positivas:** G1 vuelve a verde (E13b); el lockfile pierde un paquete; las alertas de Dependabot se cierran solas al fusionar, porque la dependencia ya no está en `requirements.txt`.
